@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3학년 5반 소시오그램 & 교우관계 진단</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+    <!-- Vis.js Network for Sociogram -->
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Gowun Dodum', sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%);
+            min-height: 100vh;
+        }
+        .font-jua { font-family: 'Jua', sans-serif; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .student-checkbox-card:has(input:checked) {
+            background-color: #f0f9ff;
+            border-color: #0284c7;
+            color: #0369a1;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.15);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop { animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    </style>
+</head>
+<body class="text-slate-800 p-3 sm:p-6">
+
+    <!-- Top Header Navigation -->
+    <header class="max-w-5xl mx-auto mb-6">
+        <div class="glass-card rounded-3xl p-4 sm:p-5 shadow-lg flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl font-bold shadow-md shadow-sky-200">
+                    🌱
+                </div>
+                <div>
+                    <h1 class="font-jua text-xl sm:text-2xl text-slate-800 tracking-tight">3학년 5반 교우관계 & 소시오그램</h1>
+                    <p class="text-xs text-slate-500">솔직한 내 생각을 적어주세요 (선생님만 확인 가능합니다)</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div id="dbStatusBadge" class="bg-emerald-100 text-emerald-800 text-xs px-3 py-1.5 rounded-full font-bold flex items-center gap-1.5 shadow-xs">
+                    <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="dbStatusText">Cloud 실시간 동기화 중</span>
+                </div>
+                
+                <button onclick="openTeacherAuthModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-jua text-xs rounded-2xl transition shadow-md flex items-center gap-1.5">
+                    <i class="fa-solid fa-lock text-sky-300"></i>
+                    <span>담임교사 관제</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-5xl mx-auto">
+        <!-- ================= STUDENT SURVEY VIEW ================= -->
+        <div id="studentView" class="space-y-6">
+            
+            <!-- Welcome Info Banner -->
+            <div class="glass-card rounded-3xl p-5 shadow-sm border-l-4 border-l-sky-500 flex items-start gap-3">
+                <div class="text-sky-500 text-2xl mt-0.5"><i class="fa-solid fa-shield-halved"></i></div>
+                <div class="text-xs text-slate-600 leading-relaxed space-y-1">
+                    <p class="font-bold text-slate-800 text-sm font-jua">🔒 응답 비밀 보장 안내</p>
+                    <p>이 설문의 모든 내용은 <b>담임 선생님만 확인</b>할 수 있으며, 다른 친구들에게는 절대로 공개되지 않습니다.</p>
+                    <p>우리 반의 더 행복한 분위기를 위해 솔직하고 편안하게 마음을 표현해주세요.</p>
+                </div>
+            </div>
+
+            <!-- Survey Form Block -->
+            <form id="surveyForm" onsubmit="handleSurveySubmit(event)" class="glass-card rounded-3xl p-5 sm:p-8 shadow-xl space-y-8">
+                
+                <!-- Student Select Dropdown -->
+                <div class="bg-sky-50/70 p-4 sm:p-5 rounded-2xl border border-sky-100 space-y-2">
+                    <label class="block font-jua text-base text-sky-900">
+                        1. 본인의 이름을 선택하세요 <span class="text-rose-500">*</span>
+                    </label>
+                    <select id="studentSelect" required class="w-full px-4 py-3 rounded-xl border border-sky-200 bg-white font-bold text-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-xs">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <!-- SECTION A: Self Awareness Questions -->
+                <div class="space-y-6">
+                    <div class="border-b border-slate-200 pb-2">
+                        <h2 class="font-jua text-lg text-slate-800 flex items-center gap-2">
+                            <span>💙 파트 A. 나의 마음과 생각 진단</span>
+                            <span class="text-xs font-normal text-slate-500 font-sans">(각 문항에 솔직하게 체크해주세요)</span>
+                        </h2>
+                    </div>
+
+                    <!-- Q1 -->
+                    <div class="space-y-3 bg-white/60 p-4 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-slate-800 text-sm">Q1. 나는 슬프거나 화날 때 내 기분을 정확하게 이해할 수 있다.</p>
+                        <div id="q1-options" class="grid grid-cols-5 gap-1.5 sm:gap-3"></div>
+                    </div>
+
+                    <!-- Q2 -->
+                    <div class="space-y-3 bg-white/60 p-4 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-slate-800 text-sm">Q2. 나는 어려운 상황에서도 긍정적으로 생각하려고 노력하는 편이다.</p>
+                        <div id="q2-options" class="grid grid-cols-5 gap-1.5 sm:gap-3"></div>
+                    </div>
+
+                    <!-- Q3 -->
+                    <div class="space-y-3 bg-white/60 p-4 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-slate-800 text-sm">Q3. 나는 나의 강점과 약점을 잘 알고 있다.</p>
+                        <div id="q3-options" class="grid grid-cols-5 gap-1.5 sm:gap-3"></div>
+                    </div>
+
+                    <!-- Q4 -->
+                    <div class="space-y-3 bg-white/60 p-4 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-slate-800 text-sm">Q4. 나는 도움이 필요할 때 주변 사람(친구, 선생님)에게 잘 요청할 수 있다.</p>
+                        <div id="q4-options" class="grid grid-cols-5 gap-1.5 sm:gap-3"></div>
+                    </div>
+                </div>
+
+                <!-- SECTION B: Peer Sociogram Choice Questions -->
+                <div class="space-y-6 pt-4">
+                    <div class="border-b border-slate-200 pb-2">
+                        <h2 class="font-jua text-lg text-slate-800 flex items-center gap-2">
+                            <span>🤝 파트 B. 3학년 5반 교우관계 조사</span>
+                            <span class="text-xs font-normal text-slate-500 font-sans">(여러 명 선택 가능)</span>
+                        </h2>
+                    </div>
+
+                    <!-- Peer Q1: Lunch Mates -->
+                    <div class="space-y-3 bg-white/60 p-4 sm:p-5 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <span>🍱 1) 학급 내에서 보통 같이 급식 먹는 친구는 누구인가요?</span>
+                        </p>
+                        <div id="lunchMatesContainer" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 pt-1 max-h-60 overflow-y-auto p-1"></div>
+                    </div>
+
+                    <!-- Peer Q2: Close Friends -->
+                    <div class="space-y-3 bg-white/60 p-4 sm:p-5 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <span>🤗 2) 나에게 가장 친한 친구들을 선택해주세요.</span>
+                        </p>
+                        <div id="closeFriendsContainer" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 pt-1 max-h-60 overflow-y-auto p-1"></div>
+                    </div>
+
+                    <!-- Peer Q3: Want to get closer -->
+                    <div class="space-y-3 bg-white/60 p-4 sm:p-5 rounded-2xl border border-slate-100">
+                        <p class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <span>✨ 3) 이번 학기 앞으로 더 친해지고 싶은 친구를 선택해주세요.</span>
+                        </p>
+                        <div id="wantCloserContainer" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 pt-1 max-h-60 overflow-y-auto p-1"></div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="pt-4 text-center">
+                    <button type="submit" class="w-full sm:w-auto px-10 py-4 bg-sky-600 hover:bg-sky-700 active:scale-98 text-white font-jua text-lg rounded-2xl shadow-lg shadow-sky-200 transition">
+                        📩 설문 완료 및 제출하기
+                    </button>
+                </div>
+            </form>
+
+            <!-- Thank You / Submitted Card (Hidden by default) -->
+            <div id="submittedCard" class="hidden glass-card rounded-3xl p-10 text-center space-y-4 shadow-xl animate-pop">
+                <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-4xl mx-auto shadow-md">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <h2 class="font-jua text-2xl text-slate-800">설문 제출이 완료되었습니다!</h2>
+                <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                    3학년 5반 친구들의 소중한 응답이 실시간으로 선생님께 전달되었습니다.<br>
+                    제출된 내용은 선생님만 소중히 보관하겠습니다. 감사합니다! 🌱
+                </p>
+                <div class="pt-4">
+                    <button onclick="resetStudentForm()" class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua text-xs rounded-xl transition">
+                        🔄 다시 제출하기 (수정용)
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================= TEACHER DASHBOARD VIEW ================= -->
+        <div id="teacherView" class="hidden space-y-6">
+            
+            <!-- Control Header Bar -->
+            <div class="glass-card rounded-3xl p-5 shadow-lg flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="px-3 py-1 bg-sky-600 text-white font-jua text-xs rounded-lg">담임교사 모드</span>
+                    <h2 class="font-jua text-xl text-slate-800">3학년 5반 실시간 교우관계 관제</h2>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="openFirebaseModal()" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white font-jua text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition">
+                        🔥 Cloud DB 설정
+                    </button>
+                    <button onclick="generateMockData()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-jua text-xs rounded-xl shadow-xs transition">
+                        🧪 25명 가상 응답 생성
+                    </button>
+                    <button onclick="clearAllData()" class="px-3 py-2 bg-rose-500 hover:bg-rose-600 text-white font-jua text-xs rounded-xl shadow-xs transition">
+                        🗑️ 전체 데이터 초기화
+                    </button>
+                    <button onclick="switchView('student')" class="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-jua text-xs rounded-xl transition">
+                        🔙 학생 모드로
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary Metric Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                    <p class="text-xs text-slate-500 font-bold mb-1">📝 설문 제출 현황</p>
+                    <p class="font-jua text-2xl text-sky-600"><span id="metricCompleted">0</span> / 25 명</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                    <p class="text-xs text-slate-500 font-bold mb-1">🌟 최다 긍정 지목 학생</p>
+                    <p id="metricTopStudent" class="font-jua text-lg text-emerald-600 truncate">-</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                    <p class="text-xs text-slate-500 font-bold mb-1">⚠️ 관심/돌봄 필요 (0~1회 지목)</p>
+                    <p id="metricAtRiskCount" class="font-jua text-2xl text-rose-500">0 명</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+                    <p class="text-xs text-slate-500 font-bold mb-1">💙 학급 평균 자기인식 점수</p>
+                    <p id="metricAvgSelfScore" class="font-jua text-2xl text-amber-500">0 / 20점</p>
+                </div>
+            </div>
+
+            <!-- Tab Switchers -->
+            <div class="flex items-center gap-2 border-b border-slate-200 pb-3">
+                <button id="btnTabNetwork" onclick="switchTeacherTab('network')" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-sky-600 text-white shadow-xs">
+                    🕸️ 소시오그램 관계망 지도
+                </button>
+                <button id="btnTabRank" onclick="switchTeacherTab('rank')" class="px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    📊 학생별 지목 수치 표
+                </button>
+            </div>
+
+            <!-- Tab Content 1: Vis.js Network -->
+            <div id="tabContentNetwork" class="glass-card rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div class="flex items-center gap-4 flex-wrap">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-300 border border-sky-600"></span> 응답 완료 학생</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-300 border border-rose-600"></span> 관심/돌봄 필요 학생</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-200 border border-slate-400"></span> 미제출 학생</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-emerald-600 font-bold">🟢 급식 같이 먹는 친구</span>
+                        <span class="text-sky-600 font-bold">🔵 친한 친구</span>
+                        <span class="text-indigo-600 font-bold">🟣 친해지고 싶은 친구(점선)</span>
+                    </div>
+                </div>
+
+                <div id="sociogramNetwork" class="w-full h-[550px] bg-slate-900/5 rounded-2xl border border-slate-200"></div>
+                <p class="text-[11px] text-slate-400 text-center">💡 원 크기가 클수록 다른 친구들에게 지목을 많이 받은 학생입니다. 노드를 드래그하거나 클릭하여 상세 정보를 조회하세요.</p>
+            </div>
+
+            <!-- Tab Content 2: Rank & Student Table -->
+            <div id="tabContentRank" class="hidden glass-card rounded-3xl p-5 shadow-xl overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
+                            <th class="p-3">번호 / 이름</th>
+                            <th class="p-3">제출 여부</th>
+                            <th class="p-3 text-center">급식 지목</th>
+                            <th class="p-3 text-center">친한친구 지목</th>
+                            <th class="p-3 text-center">친해지고싶음 지목</th>
+                            <th class="p-3 text-center">총 지목 횟수</th>
+                            <th class="p-3 text-center">자기인식 점수</th>
+                            <th class="p-3 text-center">상세보기</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentRankTableBody" class="divide-y divide-slate-100">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ================= MODALS ================= -->
+    <!-- Modal 1: Teacher Auth Modal -->
+    <div id="teacherAuthModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4 animate-pop">
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl mx-auto font-bold">
+                    🔒
+                </div>
+                <h3 class="font-jua text-xl text-slate-800">담임교사 비밀번호 인증</h3>
+                <p class="text-xs text-slate-500">학생 교우관계 모니터링을 위해 비밀번호를 입력해주세요.</p>
+            </div>
+
+            <div class="space-y-3">
+                <input type="password" id="teacherPwInput" placeholder="비밀번호 입력" class="w-full px-4 py-3 rounded-2xl border border-slate-200 text-center font-mono text-lg focus:outline-none focus:border-sky-500">
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="closeModal('teacherAuthModal')" class="w-1/2 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-jua text-xs rounded-xl">취소</button>
+                <button onclick="verifyTeacherPassword()" class="w-1/2 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-jua text-xs rounded-xl shadow-md">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Student Detail Profile Modal -->
+    <div id="studentDetailModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-2xl w-full shadow-2xl space-y-5 animate-pop max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-3">
+                    <div id="modalStudentAvatar" class="w-10 h-10 rounded-2xl bg-sky-100 text-sky-700 font-jua font-bold flex items-center justify-center text-lg">
+                        -
+                    </div>
+                    <div>
+                        <h3 id="modalStudentName" class="font-jua text-xl text-slate-800">-</h3>
+                        <p id="modalStudentStatus" class="text-xs text-slate-500">학생 종합 진단 상세 정보</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('studentDetailModal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+            </div>
+
+            <!-- Modal Content Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <!-- Self-Awareness Scores -->
+                <div class="bg-slate-50 p-4 rounded-2xl space-y-2">
+                    <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
+                        <span>💙 자기인식 점수</span>
+                        <span id="modalSelfScoreBadge" class="bg-sky-100 text-sky-700 font-bold px-2 py-0.5 rounded-md text-[11px]">-</span>
+                    </h4>
+                    <ul class="space-y-1.5 text-slate-600">
+                        <li>• 감정 정확한 이해: <b id="modalQ1" class="text-slate-800">-</b></li>
+                        <li>• 어려운 상황 긍정성: <b id="modalQ2" class="text-slate-800">-</b></li>
+                        <li>• 나의 강약점 인식: <b id="modalQ3" class="text-slate-800">-</b></li>
+                        <li>• 도움 요청 능력: <b id="modalQ4" class="text-slate-800">-</b></li>
+                    </ul>
+                </div>
+
+                <!-- Peer Choice Received -->
+                <div class="bg-sky-50/60 p-4 rounded-2xl space-y-2">
+                    <h4 class="font-bold text-sky-900 flex items-center gap-1.5">
+                        <span>🌟 타인이 나를 선택한 횟수</span>
+                        <span id="modalReceivedTotal" class="bg-sky-200 text-sky-800 font-bold px-2 py-0.5 rounded-md text-[11px]">총 0회</span>
+                    </h4>
+                    <ul class="space-y-1 text-slate-700">
+                        <li>• 급식 메이트로 지목: <b id="modalRecLunch">-</b></li>
+                        <li>• 친한 친구로 지목: <b id="modalRecClose">-</b></li>
+                        <li>• 친해지고 싶음으로 지목: <b id="modalRecWant">-</b></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Student's Own Peer Choices -->
+            <div class="bg-slate-50 p-4 rounded-2xl space-y-2 text-xs">
+                <h4 class="font-bold text-slate-800">✉️ 이 학생이 지목한 친구 목록</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                        <p class="font-bold text-slate-500 text-[11px] mb-1">🍱 급식 같이 먹는 친구</p>
+                        <p id="modalSentLunch" class="text-slate-800 font-medium">-</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                        <p class="font-bold text-slate-500 text-[11px] mb-1">🤝 친한 친구</p>
+                        <p id="modalSentClose" class="text-slate-800 font-medium">-</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl border border-slate-200">
+                        <p class="font-bold text-slate-500 text-[11px] mb-1">✨ 친해지고 싶은 친구</p>
+                        <p id="modalSentWant" class="text-slate-800 font-medium">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Action Footer -->
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <button id="btnDeleteStudentResponse" onclick="deleteSingleStudentResponse()" class="px-4 py-2 bg-rose-50 border border-rose-200 text-rose-600 font-jua text-xs rounded-xl hover:bg-rose-100 transition">
+                    🗑️ 이 학생 응답 삭제하기 (테스트용)
+                </button>
+                <button onclick="closeModal('studentDetailModal')" class="px-5 py-2 bg-slate-800 text-white font-jua text-xs rounded-xl hover:bg-slate-900">
+                    닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Firebase Configuration Modal -->
+    <div id="firebaseModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-lg w-full shadow-2xl space-y-4 animate-pop">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-jua text-xl text-slate-800 flex items-center gap-2">
+                    🔥 Cloud Firebase Realtime DB 연동
+                </h3>
+                <button onclick="closeModal('firebaseModal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+            </div>
+
+            <p class="text-xs text-slate-600 leading-relaxed">
+                학생들이 제출한 데이터가 담임선생님 화면으로 <b>실시간 자동 동기화</b>됩니다.
+            </p>
+
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Realtime Database URL</label>
+                    <input type="text" id="fbDbUrlInput" placeholder="https://sociogram305-default-rtdb.firebaseio.com/" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-sky-500 font-mono text-xs">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button onclick="saveFirebaseConfig()" class="px-5 py-2 bg-sky-600 text-white font-jua text-xs rounded-xl hover:bg-sky-700 shadow-md">저장 및 다시 연결</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Firebase Realtime Database Module -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getDatabase, ref, set, remove, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        // 선생님의 Realtime Database URL 고정
+        const DEFAULT_DB_URL = "https://sociogram305-default-rtdb.firebaseio.com/";
+
+        // Memory Fallback Storage
+        const memoryStorage = {};
+        window.safeStorage = {
+            getItem: function(key) {
+                try { return localStorage.getItem(key); } catch(e) { return memoryStorage[key] || null; }
+            },
+            setItem: function(key, val) {
+                try { localStorage.setItem(key, val); } catch(e) { memoryStorage[key] = val; }
+            },
+            removeItem: function(key) {
+                try { localStorage.removeItem(key); } catch(e) { delete memoryStorage[key]; }
+            }
+        };
+
+        let db = null;
+
+        function initFirebase() {
+            try {
+                let dbUrl = window.safeStorage.getItem("nanwoo35_fb_url") || DEFAULT_DB_URL;
+                if (!dbUrl.endsWith('/')) dbUrl += '/';
+
+                const app = initializeApp({ databaseURL: dbUrl });
+                db = getDatabase(app);
+
+                // Realtime DB Listener
+                const responsesRef = ref(db, 'responses');
+                onValue(responsesRef, (snapshot) => {
+                    const data = snapshot.val() || {};
+                    window.appState.responses = data;
+                    window.safeStorage.setItem("nanwoo35_sociogram_data", JSON.stringify(window.appState));
+                    
+                    window.updateResponseCountBadge();
+                    if (window.isTeacherMode) {
+                        window.renderTeacherDashboard();
+                    }
+                    window.updateDbStatusUI(true, "Cloud 실시간 연결됨");
+                }, (error) => {
+                    console.error("Firebase Read Error:", error);
+                    window.updateDbStatusUI(false, "연결 확인 필요");
+                });
+
+                window.cloudDb = db;
+            } catch(e) {
+                console.error("Firebase Init Error:", e);
+                window.updateDbStatusUI(false, "로컬 모드");
+            }
+        }
+
+        window.saveResponseToCloud = async function(studentId, responseData) {
+            if (db) {
+                try {
+                    await set(ref(db, 'responses/' + studentId), responseData);
+                    return true;
+                } catch(e) {
+                    console.error("Cloud Save Failed:", e);
+                }
+            }
+            return false;
+        };
+
+        window.deleteResponseFromCloud = async function(studentId) {
+            if (db) {
+                try {
+                    await remove(ref(db, 'responses/' + studentId));
+                    return true;
+                } catch(e) {
+                    console.error("Cloud Delete Failed:", e);
+                }
+            }
+            return false;
+        };
+
+        window.clearAllFromCloud = async function() {
+            if (db) {
+                try {
+                    await remove(ref(db, 'responses'));
+                    return true;
+                } catch(e) {
+                    console.error("Cloud Clear Failed:", e);
+                }
+            }
+            return false;
+        };
+
+        window.addEventListener("DOMContentLoaded", () => {
+            initFirebase();
+        });
+    </script>
+
+    <script>
+        // Class Student Roster (25 Students)
+        const STUDENTS = [
+            { id: 1, name: "강수빈" },
+            { id: 2, name: "김다애" },
+            { id: 3, name: "김라온" },
+            { id: 4, name: "김예준" },
+            { id: 5, name: "라다은" },
+            { id: 6, name: "박수호" },
+            { id: 7, name: "박은환" },
+            { id: 8, name: "백수빈" },
+            { id: 9, name: "신한빛" },
+            { id: 10, name: "신혜인" },
+            { id: 11, name: "심형진" },
+            { id: 12, name: "염리원" },
+            { id: 13, name: "유채원" },
+            { id: 14, name: "이상욱" },
+            { id: 15, name: "이시후" },
+            { id: 16, name: "이예원" },
+            { id: 17, name: "이용준" },
+            { id: 18, name: "이유준" },
+            { id: 19, name: "임지연" },
+            { id: 20, name: "장다연" },
+            { id: 21, name: "정우석" },
+            { id: 22, name: "조준희" },
+            { id: 23, name: "최윤서" },
+            { id: 24, name: "한서영" },
+            { id: 25, name: "홍지아" }
+        ];
+
+        // Global State
+        window.appState = {
+            responses: {}
+        };
+
+        window.isTeacherMode = false;
+        let currentTeacherTab = 'network';
+        let selectedStudentForDetail = null;
+        let visNetworkInstance = null;
+
+        window.addEventListener("DOMContentLoaded", () => {
+            loadFromLocalStorage();
+            populateStudentSelects();
+            renderLikertOptions();
+            renderPeerCheckboxes();
+            updateResponseCountBadge();
+
+            // Populate Modal DB Input default
+            const dbInput = document.getElementById("fbDbUrlInput");
+            if (dbInput) {
+                dbInput.value = window.safeStorage.getItem("nanwoo35_fb_url") || "https://sociogram305-default-rtdb.firebaseio.com/";
+            }
+        });
+
+        function updateDbStatusUI(connected, text) {
+            const dot = document.getElementById("dbStatusDot");
+            const txt = document.getElementById("dbStatusText");
+            const badge = document.getElementById("dbStatusBadge");
+
+            if (!dot || !txt || !badge) return;
+
+            if (connected) {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+                badge.className = "bg-emerald-100 text-emerald-800 text-xs px-3 py-1.5 rounded-full font-bold flex items-center gap-1.5 shadow-xs";
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-amber-500";
+                badge.className = "bg-amber-100 text-amber-800 text-xs px-3 py-1.5 rounded-full font-bold flex items-center gap-1.5 shadow-xs";
+            }
+            txt.innerText = text;
+        }
+
+        function saveToLocalStorage(submittedStudentId = null) {
+            window.safeStorage.setItem("nanwoo35_sociogram_data", JSON.stringify(window.appState));
+            updateResponseCountBadge();
+
+            if (submittedStudentId && window.saveResponseToCloud) {
+                window.saveResponseToCloud(submittedStudentId, window.appState.responses[submittedStudentId]);
+            }
+        }
+
+        function loadFromLocalStorage() {
+            const saved = window.safeStorage.getItem("nanwoo35_sociogram_data");
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    window.appState.responses = parsed.responses || {};
+                } catch(e) {
+                    window.appState.responses = {};
+                }
+            }
+        }
+
+        function populateStudentSelects() {
+            const select = document.getElementById("studentSelect");
+            select.innerHTML = '<option value="" disabled selected>-- 학생 이름을 선택하세요 (총 25명) --</option>';
+
+            STUDENTS.forEach(s => {
+                const opt = document.createElement("option");
+                opt.value = s.id;
+                opt.textContent = `${s.id}번 ${s.name}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function renderLikertOptions() {
+            const likertLabels = ["매우 아니다 (1점)", "아니다 (2점)", "보통이다 (3점)", "그렇다 (4점)", "매우 그렇다 (5점)"];
+            
+            ["q1", "q2", "q3", "q4"].forEach(qKey => {
+                const container = document.getElementById(`${qKey}-options`);
+                if (!container) return;
+                container.innerHTML = "";
+
+                for (let val = 1; val <= 5; val++) {
+                    const id = `${qKey}_opt_${val}`;
+                    const div = document.createElement("div");
+                    div.className = "text-center";
+                    div.innerHTML = `
+                        <input type="radio" id="${id}" name="${qKey}" value="${val}" required class="peer hidden">
+                        <label for="${id}" class="block cursor-pointer p-2 rounded-xl border border-slate-200 bg-white text-slate-600 peer-checked:bg-sky-500 peer-checked:text-white peer-checked:border-sky-500 font-bold text-xs transition active:scale-95">
+                            <span class="block text-sm mb-0.5">${val}점</span>
+                            <span class="block text-[10px] font-normal leading-tight opacity-90">${likertLabels[val-1].split(" ")[0]}</span>
+                        </label>
+                    `;
+                    container.appendChild(div);
+                }
+            });
+        }
+
+        function renderPeerCheckboxes() {
+            const containers = {
+                lunch: document.getElementById("lunchMatesContainer"),
+                close: document.getElementById("closeFriendsContainer"),
+                want: document.getElementById("wantCloserContainer")
+            };
+
+            Object.keys(containers).forEach(type => {
+                const c = containers[type];
+                if (!c) return;
+                c.innerHTML = "";
+
+                STUDENTS.forEach(s => {
+                    const label = document.createElement("label");
+                    label.className = "student-checkbox-card border border-slate-200 bg-white rounded-xl p-2 cursor-pointer transition flex items-center gap-2 select-none text-xs font-medium text-slate-700 hover:border-sky-300";
+                    label.innerHTML = `
+                        <input type="checkbox" name="peer_${type}" value="${s.id}" class="rounded text-sky-600 focus:ring-sky-500 w-3.5 h-3.5">
+                        <span class="truncate">${s.id}. ${s.name}</span>
+                    `;
+                    c.appendChild(label);
+                });
+            });
+        }
+
+        function updateResponseCountBadge() {
+            const count = Object.keys(window.appState.responses).length;
+            const badge = document.getElementById("metricCompleted");
+            if (badge) badge.innerText = count;
+        }
+
+        function handleSurveySubmit(e) {
+            e.preventDefault();
+
+            const studentId = parseInt(document.getElementById("studentSelect").value);
+            if (!studentId) {
+                showToast("본인의 이름을 선택해주세요!", "error");
+                return;
+            }
+
+            // Read Likert scale
+            const getRadioVal = (name) => {
+                const el = document.querySelector(`input[name="${name}"]:checked`);
+                return el ? parseInt(el.value) : 3;
+            };
+
+            const q1 = getRadioVal("q1");
+            const q2 = getRadioVal("q2");
+            const q3 = getRadioVal("q3");
+            const q4 = getRadioVal("q4");
+
+            // Read Peer Multi-selects
+            const getCheckboxes = (type) => {
+                const checked = document.querySelectorAll(`input[name="peer_${type}"]:checked`);
+                return Array.from(checked).map(c => parseInt(c.value));
+            };
+
+            const lunch = getCheckboxes("lunch");
+            const close = getCheckboxes("close");
+            const want = getCheckboxes("want");
+
+            // Store in App State
+            const responseData = {
+                sa: { q1, q2, q3, q4 },
+                lunch,
+                close,
+                want,
+                submittedAt: new Date().toISOString()
+            };
+
+            window.appState.responses[studentId] = responseData;
+            saveToLocalStorage(studentId);
+
+            // Trigger Confetti Animation
+            if (window.confetti) {
+                confetti({
+                    particleCount: 80,
+                    spread: 60,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            // Hide Form, Show Completed Card
+            document.getElementById("surveyForm").classList.add("hidden");
+            document.getElementById("submittedCard").classList.remove("hidden");
+
+            showToast("실시간 제출이 완료되었습니다!", "success");
+        }
+
+        function resetStudentForm() {
+            document.getElementById("surveyForm").reset();
+            document.getElementById("surveyForm").classList.remove("hidden");
+            document.getElementById("submittedCard").classList.add("hidden");
+        }
+
+        function openTeacherAuthModal() {
+            document.getElementById("teacherPwInput").value = "";
+            document.getElementById("teacherAuthModal").classList.remove("hidden");
+        }
+
+        function verifyTeacherPassword() {
+            const pw = document.getElementById("teacherPwInput").value.trim();
+            if (pw === "4928") {
+                window.isTeacherMode = true;
+                closeModal("teacherAuthModal");
+                switchView("teacher");
+                showToast("담임교사 모드로 인증되었습니다.", "success");
+            } else {
+                showToast("비밀번호가 일치하지 않습니다.", "error");
+            }
+        }
+
+        function switchView(viewName) {
+            const studentView = document.getElementById("studentView");
+            const teacherView = document.getElementById("teacherView");
+
+            if (viewName === "teacher") {
+                studentView.classList.add("hidden");
+                teacherView.classList.remove("hidden");
+                renderTeacherDashboard();
+            } else {
+                teacherView.classList.add("hidden");
+                studentView.classList.remove("hidden");
+            }
+        }
+
+        function switchTeacherTab(tab) {
+            currentTeacherTab = tab;
+            const btnNet = document.getElementById("btnTabNetwork");
+            const btnRank = document.getElementById("btnTabRank");
+            const contentNet = document.getElementById("tabContentNetwork");
+            const contentRank = document.getElementById("tabContentRank");
+
+            if (tab === 'network') {
+                btnNet.className = "px-4 py-2 rounded-xl text-xs font-bold transition bg-sky-600 text-white shadow-xs";
+                btnRank.className = "px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200";
+                contentNet.classList.remove("hidden");
+                contentRank.classList.add("hidden");
+                setTimeout(renderVisNetwork, 100);
+            } else {
+                btnRank.className = "px-4 py-2 rounded-xl text-xs font-bold transition bg-sky-600 text-white shadow-xs";
+                btnNet.className = "px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200";
+                contentRank.classList.remove("hidden");
+                contentNet.classList.add("hidden");
+                renderRankTable();
+            }
+        }
+
+        function renderTeacherDashboard() {
+            calculateMetrics();
+            if (currentTeacherTab === 'network') {
+                renderVisNetwork();
+            } else {
+                renderRankTable();
+            }
+        }
+
+        function calculateMetrics() {
+            const responses = window.appState.responses || {};
+            const completedCount = Object.keys(responses).length;
+            const completedEl = document.getElementById("metricCompleted");
+            if (completedEl) completedEl.innerText = completedCount;
+
+            // Compute choices received per student
+            const receivedCounts = {};
+            STUDENTS.forEach(s => {
+                receivedCounts[s.id] = { total: 0, lunch: 0, close: 0, want: 0, selfScore: 0 };
+            });
+
+            let totalSelfScoreSum = 0;
+            let selfScoreRespondentCount = 0;
+
+            Object.entries(responses).forEach(([sId, data]) => {
+                if (!data) return;
+                const id = parseInt(sId);
+                if (data.sa) {
+                    const score = (data.sa.q1 || 0) + (data.sa.q2 || 0) + (data.sa.q3 || 0) + (data.sa.q4 || 0);
+                    if (receivedCounts[id]) receivedCounts[id].selfScore = score;
+                    totalSelfScoreSum += score;
+                    selfScoreRespondentCount++;
+                }
+
+                (data.lunch || []).forEach(targetId => {
+                    if (receivedCounts[targetId]) {
+                        receivedCounts[targetId].lunch++;
+                        receivedCounts[targetId].total++;
+                    }
+                });
+                (data.close || []).forEach(targetId => {
+                    if (receivedCounts[targetId]) {
+                        receivedCounts[targetId].close++;
+                        receivedCounts[targetId].total++;
+                    }
+                });
+                (data.want || []).forEach(targetId => {
+                    if (receivedCounts[targetId]) {
+                        receivedCounts[targetId].want++;
+                        receivedCounts[targetId].total++;
+                    }
+                });
+            });
+
+            // Top Student and At-Risk count
+            let maxPositive = -1;
+            let topStudentName = "-";
+            let atRiskCount = 0;
+
+            STUDENTS.forEach(s => {
+                const rec = receivedCounts[s.id];
+                if (rec.total > maxPositive) {
+                    maxPositive = rec.total;
+                    topStudentName = `${s.id}. ${s.name} (${rec.total}회)`;
+                }
+                if (rec.total <= 1) {
+                    atRiskCount++;
+                }
+            });
+
+            const topEl = document.getElementById("metricTopStudent");
+            if (topEl) topEl.innerText = maxPositive > 0 ? topStudentName : "응답 미집계";
+
+            const riskEl = document.getElementById("metricAtRiskCount");
+            if (riskEl) riskEl.innerText = `${atRiskCount}명`;
+            
+            const avgSelf = selfScoreRespondentCount > 0 ? (totalSelfScoreSum / selfScoreRespondentCount).toFixed(1) : 0;
+            const avgEl = document.getElementById("metricAvgSelfScore");
+            if (avgEl) avgEl.innerText = `${avgSelf} / 20점`;
+
+            return receivedCounts;
+        }
+
+        function renderVisNetwork() {
+            const container = document.getElementById("sociogramNetwork");
+            if (!container || typeof vis === 'undefined') return;
+
+            const receivedCounts = calculateMetrics();
+            const nodes = [];
+            const edges = [];
+
+            STUDENTS.forEach(s => {
+                const rec = receivedCounts[s.id];
+                const submitted = !!window.appState.responses[s.id];
+                const nodeSize = 18 + (rec.total * 3);
+
+                nodes.push({
+                    id: s.id,
+                    label: `${s.id}.${s.name}`,
+                    shape: "dot",
+                    size: nodeSize,
+                    color: {
+                        background: submitted ? (rec.total <= 1 ? "#fca5a5" : "#7dd3fc") : "#e2e8f0",
+                        border: submitted ? (rec.total <= 1 ? "#ef4444" : "#0284c7") : "#94a3b8",
+                        highlight: { background: "#fbbf24", border: "#f59e0b" }
+                    },
+                    font: { face: "Gowun Dodum", size: 12, color: "#1e293b" }
+                });
+            });
+
+            Object.entries(window.appState.responses || {}).forEach(([fromIdStr, data]) => {
+                if (!data) return;
+                const fromId = parseInt(fromIdStr);
+
+                (data.lunch || []).forEach(toId => {
+                    edges.push({
+                        from: fromId,
+                        to: toId,
+                        arrows: "to",
+                        color: { color: "#10b981", opacity: 0.5 },
+                        width: 1.5,
+                        dashes: false
+                    });
+                });
+
+                (data.close || []).forEach(toId => {
+                    edges.push({
+                        from: fromId,
+                        to: toId,
+                        arrows: "to",
+                        color: { color: "#0284c7", opacity: 0.6 },
+                        width: 2,
+                        dashes: false
+                    });
+                });
+
+                (data.want || []).forEach(toId => {
+                    edges.push({
+                        from: fromId,
+                        to: toId,
+                        arrows: "to",
+                        color: { color: "#6366f1", opacity: 0.5 },
+                        width: 1.5,
+                        dashes: true
+                    });
+                });
+            });
+
+            const data = {
+                nodes: new vis.DataSet(nodes),
+                edges: new vis.DataSet(edges)
+            };
+
+            const options = {
+                nodes: { borderWidth: 2, shadow: true },
+                edges: { smooth: { type: "continuous" } },
+                physics: {
+                    stabilization: false,
+                    barnesHut: { gravitationalConstant: -3000, springLength: 95 }
+                },
+                interaction: { hover: true, tooltipDelay: 200 }
+            };
+
+            if (visNetworkInstance) visNetworkInstance.destroy();
+            visNetworkInstance = new vis.Network(container, data, options);
+
+            visNetworkInstance.on("click", function(params) {
+                if (params.nodes.length > 0) {
+                    const studentId = params.nodes[0];
+                    openStudentDetailModal(studentId);
+                }
+            });
+        }
+
+        function renderRankTable() {
+            const tbody = document.getElementById("studentRankTableBody");
+            if (!tbody) return;
+            tbody.innerHTML = "";
+
+            const receivedCounts = calculateMetrics();
+
+            STUDENTS.forEach(s => {
+                const rec = receivedCounts[s.id];
+                const submitted = !!window.appState.responses[s.id];
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-50/80 transition";
+
+                tr.innerHTML = `
+                    <td class="p-3 font-bold text-slate-800">${s.id}번 ${s.name}</td>
+                    <td class="p-3">
+                        ${submitted ? '<span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 rounded-md">제출완료</span>' : '<span class="bg-slate-100 text-slate-500 text-[11px] font-bold px-2 py-0.5 rounded-md">미제출</span>'}
+                    </td>
+                    <td class="p-3 text-center">${rec.lunch}회</td>
+                    <td class="p-3 text-center">${rec.close}회</td>
+                    <td class="p-3 text-center">${rec.want}회</td>
+                    <td class="p-3 text-center font-bold text-sky-700">${rec.total}회</td>
+                    <td class="p-3 text-center">${submitted ? rec.selfScore + ' / 20점' : '-'}</td>
+                    <td class="p-3 text-center">
+                        <button onclick="openStudentDetailModal(${s.id})" class="px-2.5 py-1 bg-sky-50 text-sky-700 hover:bg-sky-100 rounded-lg font-bold text-[11px] transition">
+                            상세보기
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openStudentDetailModal(studentId) {
+            selectedStudentForDetail = studentId;
+            const student = STUDENTS.find(s => s.id === studentId);
+            if (!student) return;
+
+            document.getElementById("modalStudentAvatar").innerText = `${student.id}`;
+            document.getElementById("modalStudentName").innerText = `${student.id}번 ${student.name}`;
+
+            const response = window.appState.responses[studentId];
+            const receivedCounts = calculateMetrics()[studentId];
+
+            if (response && response.sa) {
+                document.getElementById("modalSelfScoreBadge").innerText = `${receivedCounts.selfScore} / 20점`;
+                document.getElementById("modalQ1").innerText = `${response.sa.q1}점`;
+                document.getElementById("modalQ2").innerText = `${response.sa.q2}점`;
+                document.getElementById("modalQ3").innerText = `${response.sa.q3}점`;
+                document.getElementById("modalQ4").innerText = `${response.sa.q4}점`;
+
+                const resolveNames = (arr) => {
+                    if (!arr || arr.length === 0) return "없음";
+                    return arr.map(id => {
+                        const match = STUDENTS.find(st => st.id === id);
+                        return match ? match.name : id;
+                    }).join(", ");
+                };
+
+                document.getElementById("modalSentLunch").innerText = resolveNames(response.lunch);
+                document.getElementById("modalSentClose").innerText = resolveNames(response.close);
+                document.getElementById("modalSentWant").innerText = resolveNames(response.want);
+            } else {
+                document.getElementById("modalSelfScoreBadge").innerText = "미제출";
+                document.getElementById("modalQ1").innerText = "-";
+                document.getElementById("modalQ2").innerText = "-";
+                document.getElementById("modalQ3").innerText = "-";
+                document.getElementById("modalQ4").innerText = "-";
+                document.getElementById("modalSentLunch").innerText = "미제출";
+                document.getElementById("modalSentClose").innerText = "미제출";
+                document.getElementById("modalSentWant").innerText = "미제출";
+            }
+
+            document.getElementById("modalReceivedTotal").innerText = `총 ${receivedCounts.total}회`;
+            document.getElementById("modalRecLunch").innerText = `${receivedCounts.lunch}명`;
+            document.getElementById("modalRecClose").innerText = `${receivedCounts.close}명`;
+            document.getElementById("modalRecWant").innerText = `${receivedCounts.want}명`;
+
+            document.getElementById("studentDetailModal").classList.remove("hidden");
+        }
+
+        function deleteSingleStudentResponse() {
+            if (!selectedStudentForDetail) return;
+            const studentId = selectedStudentForDetail;
+            delete window.appState.responses[studentId];
+            
+            if (window.deleteResponseFromCloud) {
+                window.deleteResponseFromCloud(studentId);
+            }
+
+            saveToLocalStorage();
+            closeModal("studentDetailModal");
+            renderTeacherDashboard();
+            showToast("해당 학생의 응답이 삭제되었습니다.", "info");
+        }
+
+        function generateMockData() {
+            STUDENTS.forEach(s => {
+                const getRandomPeers = (count) => {
+                    const pool = STUDENTS.filter(st => st.id !== s.id).map(st => st.id);
+                    pool.sort(() => 0.5 - Math.random());
+                    return pool.slice(0, count);
+                };
+
+                const res = {
+                    sa: {
+                        q1: Math.floor(Math.random() * 3) + 3,
+                        q2: Math.floor(Math.random() * 3) + 3,
+                        q3: Math.floor(Math.random() * 3) + 3,
+                        q4: Math.floor(Math.random() * 3) + 3
+                    },
+                    lunch: getRandomPeers(2),
+                    close: getRandomPeers(2),
+                    want: getRandomPeers(1),
+                    submittedAt: new Date().toISOString()
+                };
+
+                window.appState.responses[s.id] = res;
+                if (window.saveResponseToCloud) {
+                    window.saveResponseToCloud(s.id, res);
+                }
+            });
+
+            saveToLocalStorage();
+            renderTeacherDashboard();
+            showToast("테스트용 25명 가상 응답 데이터가 생성되었습니다!", "success");
+        }
+
+        function clearAllData() {
+            if (window.clearAllFromCloud) {
+                window.clearAllFromCloud();
+            }
+            window.appState.responses = {};
+            saveToLocalStorage();
+            renderTeacherDashboard();
+            showToast("모든 설문 데이터가 초기화되었습니다.", "info");
+        }
+
+        function openFirebaseModal() {
+            document.getElementById("firebaseModal").classList.remove("hidden");
+        }
+
+        function saveFirebaseConfig() {
+            const rawVal = document.getElementById("fbDbUrlInput").value.trim();
+            if (rawVal) {
+                window.safeStorage.setItem("nanwoo35_fb_url", rawVal);
+            }
+            closeModal("firebaseModal");
+            showToast("Cloud DB 설정이 저장되었습니다. 페이지를 다시 불러옵니다.", "info");
+            setTimeout(() => location.reload(), 500);
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.add("hidden");
+        }
+
+        function showToast(msg, type = "info") {
+            const container = document.getElementById("toastContainer");
+            if (!container) return;
+
+            const toast = document.createElement("div");
+            const bgClass = type === "success" ? "bg-emerald-600 text-white" : type === "error" ? "bg-rose-600 text-white" : "bg-slate-800 text-white";
+            
+            toast.className = `${bgClass} text-xs font-bold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 pointer-events-auto transition animate-pop`;
+            toast.innerHTML = `<span>${msg}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3000);
+        }
+    </script>
+</body>
+</html>
